@@ -1,6 +1,9 @@
 # Week 4 Writeup — The Data Explorer MCP Server
 
-## 1. What I built
+**Who did what:** Claude Code wrote the server, the tests and this writeup, following my instructions. I
+set up the API key, fixed its malformed value (Section 3) and approved the submission.
+
+## 1. What was built
 `server.py` is a `FastMCP` server over STDIO with two tools on the official REST Countries
 API:
 
@@ -10,13 +13,13 @@ API:
   region, population, area, `currencies`, `languages`, `borders` and the flag URLs.
 
 **The starter's API had moved.** The starter called `https://restcountries.com/v3.1`. When
-I probed it, every v1, v2, v3, v3.1 and v4 path returned `301` to a JSON notice: *"This API
+it was probed, every v1, v2, v3, v3.1 and v4 path returned `301` to a JSON notice: *"This API
 version has been deprecated … migrate to our new version (v5)."* So the unmodified starter
 could not return a single country. Its `httpx.get` doesn't follow redirects, so every call
 came back as `upstream request failed`. v5
 (`https://api.restcountries.com/countries/v5`) is the only maintained version, and it needs
-a free API key (`401 {"code": "authKeyMissing"}` without one). I kept the starter's tool
-names and output shapes, and translated v5's response into them:
+a free API key (`401 {"code": "authKeyMissing"}` without one). The server keeps the starter's tool
+names and output shapes, and translates v5's response into them:
 
 | Output field | v5 source |
 |---|---|
@@ -28,7 +31,7 @@ names and output shapes, and translated v5's response into them:
 | `flag_url`, `flag_svg_url` | `flag.url_png`, `flag.url_svg` |
 
 A second surprise: the starter's `requirements.txt` lists `mcp` unpinned, which now
-installs mcp 2.x. That release removed `mcp.server.fastmcp`, so I pinned `mcp>=1.2,<2` to
+installs mcp 2.x. That release removed `mcp.server.fastmcp`, so the project pins `mcp>=1.2,<2` to
 keep the starter's architecture.
 
 ## 2. Transcript: an agent calling both tools
@@ -101,14 +104,14 @@ search_countries {"query": "germany"} -> {"result": [{"error": "The REST Countri
 get_country_details {"name": "Germany"} -> {"error": "The REST Countries API key is not configured. Set the RESTCOUNTRIES_API_KEY environment variable for this MCP server (free key: https://restcountries.com/sign-up).", "code": "missing_api_key"}
 get_country_details {"name": ""} -> {"error": "name must not be empty", "code": "invalid_input"}
 ```
-I also called the tool functions directly against the **live** v5 API with a deliberately
+The tool functions were also called directly against the **live** v5 API with a deliberately
 fake key (`rc_invalid_example_key`):
 ```text
 search  -> [{"error": "REST Countries rejected the API key (No matching authorization key found.). Check RESTCOUNTRIES_API_KEY.", "code": "auth_failed", "status": 401}]
 details -> {"error": "REST Countries rejected the API key (No matching authorization key found.). Check RESTCOUNTRIES_API_KEY.", "code": "auth_failed", "status": 401}
 ```
 
-## 3. How I handled errors
+## 3. How errors are handled
 The rule is that **a tool always returns data and never raises**. An exception would
 reach the agent as an opaque protocol error, or kill the STDIO server. A structured result
 lets the model read what went wrong and decide what to do next. Every error is
