@@ -1,7 +1,8 @@
 # Week 4 Writeup — The Data Explorer MCP Server
 
-**Who did what:** Claude Code wrote the server, the tests and this writeup, following my instructions. I
+**Who did what:** Claude Code wrote the server, the tests and this writeup (except "What I learned"), following my instructions. I
 set up the API key, fixed its malformed value (Section 3) and approved the submission.
+The reflections are based on my own thoughts and were translated from Turkish into English with AI assistance.
 
 ## 1. What was built
 `server.py` is a `FastMCP` server over STDIO with two tools on the official REST Countries
@@ -160,13 +161,8 @@ All of this is checked by 94 tests that use mocked `httpx` transports (`python -
 in-memory MCP session and a real STDIO subprocess.
 
 ## 4. What I learned
-Writing an MCP server made it concrete that the tool layer, not the model, decides what
-context an agent can reach. The agent sees only the fields I chose to return, through
-inputs I chose to accept. A narrow, typed interface with validation and `response_fields`
-keeps its context small and relevant, and it keeps it out of things it shouldn't touch,
-such as arbitrary URL paths or the API key. Errors are context too: a clear `code` and
-message like `ambiguous` with candidates lets the agent recover on its own, while a raw
-stack trace or a silent empty result leaves it guessing. Finally, the API's v3.1 shutdown
-showed that the context an agent depends on can disappear under it, and only a boundary
-that fails loudly and in a structured way makes that something the agent, and I, can
-diagnose.
+
+I find limiting the data that AI can access important for data security. I find clear error messages
+very important, because when error messages are not clear enough, it becomes much harder for us to
+solve the problem. I would definitely like to use MCP, and I think expanding the capabilities of AI
+makes our work much easier.
